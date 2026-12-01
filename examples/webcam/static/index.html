@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>YOLO Webcam</title>
+    <style>
+        :root {
+            --bg: #f4f5f7;
+            --card: #ffffff;
+            --text: #1d1f23;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --ok: #16a34a;
+            --warn: #d97706;
+            --err: #dc2626;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0f1115;
+                --card: #181b21;
+                --text: #e6e8eb;
+                --muted: #9aa1ab;
+                --border: #2a2e36;
+                --accent: #3b82f6;
+                --accent-hover: #60a5fa;
+            }
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 720px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0 0 20px;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .video-wrap {
+            position: relative;
+            aspect-ratio: 4 / 3;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8b929c;
+            font-size: 0.95rem;
+            pointer-events: none;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            min-width: 120px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+        }
+
+        button:hover:not(:disabled) { border-color: var(--muted); }
+
+        button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        button.primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .status {
+            margin-top: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+            flex-shrink: 0;
+        }
+
+        .status[data-state="busy"] .dot { background: var(--warn); }
+        .status[data-state="live"] .dot { background: var(--ok); }
+        .status[data-state="error"] { color: var(--err); }
+        .status[data-state="error"] .dot { background: var(--err); }
+        .fs-btn {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            min-width: 0;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            opacity: 0.7;
+        }
+
+        .fs-btn:hover:not(:disabled) { opacity: 1; background: rgba(0, 0, 0, 0.7); }
+        .fs-btn svg { width: 18px; height: 18px; }
+        .fs-btn .icon-exit { display: none; }
+
+        .video-wrap:fullscreen { border-radius: 0; aspect-ratio: auto; }
+        .video-wrap:fullscreen .fs-btn .icon-enter { display: none; }
+        .video-wrap:fullscreen .fs-btn .icon-exit { display: block; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>YOLO Detection</h1>
+
+        <div class="video-wrap">
+            <video id="remoteVideo" autoplay muted playsinline></video>
+            <div class="placeholder" id="placeholder">Press Start to use your camera</div>
+            <button class="fs-btn" id="fullscreen" title="Fullscreen (double-click video)" aria-label="Toggle fullscreen">
+                <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+            </button>
+        </div>
+
+        <div class="controls">
+            <button id="start" class="primary">Start</button>
+            <button id="stop" disabled>Stop</button>
+        </div>
+
+        <div class="status" id="status" data-state="idle">
+            <span class="dot"></span>
+            <span id="statusText">Idle</span>
+        </div>
+    </main>
+
+    <script>
+        let pc;
+        let localStream;
+
+        const remoteVideo = document.getElementById("remoteVideo");
+        const placeholder = document.getElementById("placeholder");
+        const statusEl = document.getElementById("status");
+        const statusText = document.getElementById("statusText");
+        const startBtn = document.getElementById("start");
+        const stopBtn = document.getElementById("stop");
+
+        // state: idle | busy | live | error
+        function setStatus(msg, state = "busy") {
+            statusText.textContent = msg;
+            statusEl.dataset.state = state;
+            (state === "error" ? console.error : console.log)("[status]", msg);
+        }
+
+        function setRunning(running) {
+            startBtn.disabled = running;
+            stopBtn.disabled = !running;
+        }
+
+        function stop(msg = "Stopped", state = "idle") {
+            if (pc) {
+                pc.close();
+                pc = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            remoteVideo.srcObject = null;
+            placeholder.style.display = "";
+            setRunning(false);
+            setStatus(msg, state);
+        }
+
+        startBtn.onclick = async () => {
+          try {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error(
+                    "Camera unavailable: open via http://localhost or HTTPS (not plain http://<ip>)"
+                );
+            }
+
+            setRunning(true);
+            setStatus("Creating peer connection...");
+            pc = new RTCPeerConnection();
+
+            pc.onconnectionstatechange = () => {
+                const s = pc.connectionState;
+                if (s === "connected") setStatus("Live", "live");
+                else if (s === "failed") stop("Connection failed", "error");
+                else if (s === "disconnected") setStatus("Disconnected", "error");
+            };
+
+            const remoteStream = new MediaStream();
+
+            pc.ontrack = (event) => {
+                remoteStream.addTrack(event.track);
+                remoteVideo.srcObject = remoteStream;
+                placeholder.style.display = "none";
+            };
+
+            // Access browser webcam
+            setStatus("Requesting camera...");
+            localStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    frameRate: { ideal: 15, max: 15 }
+                },
+                audio: false
+            });
+
+            // Send webcam video to Python server
+            localStream.getTracks().forEach(track => {
+                pc.addTrack(track, localStream);
+            });
+
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+
+            // Wait for ICE gathering
+            setStatus("Gathering ICE candidates...");
+            await new Promise(resolve => {
+                if (pc.iceGatheringState === "complete") {
+                    resolve();
+                    return;
+                }
+
+                pc.addEventListener(
+                    "icegatheringstatechange",
+                    () => {
+                        if (pc.iceGatheringState === "complete") {
+                            resolve();
+                        }
+                    }
+                );
+            });
+
+            setStatus("Connecting to server...");
+            const response = await fetch("/offer", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    sdp: pc.localDescription.sdp,
+                    type: pc.localDescription.type
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status + ": " + (await response.text()));
+            }
+
+            const answer = await response.json();
+
+            await pc.setRemoteDescription(answer);
+            setStatus("Waiting for video...");
+          } catch (err) {
+            stop(err.name === "NotAllowedError" ? "Camera permission denied" : err.message, "error");
+          }
+        };
+
+        stopBtn.onclick = () => stop();
+
+        // Fullscreen: the whole video area (keeps black background), with a
+        // fallback to the native video player fullscreen on iOS Safari.
+        const videoWrap = document.querySelector(".video-wrap");
+
+        function toggleFullscreen() {
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            } else if (videoWrap.requestFullscreen) {
+                videoWrap.requestFullscreen();
+            } else if (videoWrap.webkitRequestFullscreen) {
+                videoWrap.webkitRequestFullscreen();
+            } else if (remoteVideo.webkitEnterFullscreen) {
+                remoteVideo.webkitEnterFullscreen();
+            }
+        }
+
+        document.getElementById("fullscreen").onclick = toggleFullscreen;
+        remoteVideo.ondblclick = toggleFullscreen;
+    </script>
+</body>
+</html>
