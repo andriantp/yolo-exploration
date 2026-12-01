@@ -62,7 +62,7 @@ data/
 # Media (sample inputs + inference results)
 # ---------------------------------------------------------------
 images/output
-videos/
+videos/output
 
 # ---------------------------------------------------------------
 # Logs
