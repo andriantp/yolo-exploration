@@ -1,0 +1,9 @@
+path: helmet-detection-dataset/datasetmodelloscelto/dataset10kadjusted
+
+train: train/images
+val: val/images
+test: test/images
+
+names:
+  0: Helmet
+  1: No-Helmet
