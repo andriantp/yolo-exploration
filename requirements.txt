@@ -1,0 +1,12 @@
+# Core
+ultralytics>=8.4
+opencv-python>=4.10
+numpy
+
+# Downloading pretrained models (examples/download_models.py)
+huggingface_hub
+
+# WebRTC streaming servers (examples/webcam/, examples/go2rtc/)
+aiohttp
+aiortc
+av
