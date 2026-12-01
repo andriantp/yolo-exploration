@@ -2,19 +2,132 @@
 
 A hands-on journey into Computer Vision and Object Detection using **Ultralytics YOLO**, Python, and OpenCV.
 
-This repository contains practical examples and experiments covering different computer vision tasks, from basic object detection to video analytics, custom model training, and multi-model inference.
+This repository contains practical examples covering different computer vision tasks, from basic object detection to video analytics, custom model training, multi-model inference, and real-time streaming in the browser.
 
 The goal is to understand how YOLO works and explore how it can be used to build practical computer vision applications.
 
+## Table of Contents
+
+- [Project Structure](#project-structure)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Models, Images, and Datasets](#models-images-and-datasets)
+- [Running the Examples](#running-the-examples)
+- [Learning Roadmap](#learning-roadmap)
+- [Technologies](#technologies)
+- [Future Improvements](#future-improvements)
+
+## Project Structure
+
+```text
+yolo-exploration/
+├── examples/
+│   ├── detection.py, classification.py, segmentation.py, pose.py, tracking.py
+│   ├── webcam.py                 # Real-time detection with OpenCV window
+│   ├── webcam/                   # Browser webcam → YOLO via WebRTC
+│   ├── go2rtc/                   # go2rtc stream (RTSP/WebRTC) → YOLO → browser
+│   ├── video_analytics/          # Standalone video analytics scripts
+│   ├── video_analytics_app/      # Modular video analytics application
+│   ├── prepare_mini_dataset.py, custom_training.py, custom_inference.py
+│   └── download_models.py, verify_models.py, multi_model_*.py, benchmark_*.py
+├── data.yaml                     # Full helmet dataset config
+├── data-mini.yaml                # Mini helmet dataset config
+├── requirements.txt
+│
+│   # Not tracked by Git (see .gitignore):
+├── models/                       # Custom / downloaded weights (*.pt)
+├── images/, videos/              # Sample inputs and inference results
+├── helmet-detection-dataset/     # Extracted full dataset
+├── datasets/helmet-mini/         # Generated mini dataset
+└── runs/                         # Ultralytics training output
+```
+
+## Requirements
+
+- Python 3.11+
+- Ultralytics (installs PyTorch automatically)
+- OpenCV
+- Hugging Face Hub (for downloading models)
+- aiohttp, aiortc, av (only for the WebRTC streaming servers)
+
+Tested with Python 3.11, Ultralytics 8.4, PyTorch 2.15, and OpenCV 5.0.
+
+## Installation
+
+```bash
+git clone https://github.com/andriantp/yolo-exploration.git
+cd yolo-exploration
+
+python -m venv .venv
+source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+## Models, Images, and Datasets
+
+Model weights, sample media, and datasets are **not** committed to the repository. Prepare them before running the examples.
+
+### Pretrained YOLO models
+
+Official models (`yolo11n.pt`, `yolo11s.pt`, `yolo11s-cls.pt`, `yolo11s-seg.pt`, `yolo11s-pose.pt`) are downloaded automatically by Ultralytics the first time they are used.
+
+The multi-model examples expect their weights in `models/`:
+
+| File | Purpose | Source |
+|---|---|---|
+| `models/yolo11s.pt` | General detection (person, elephant, …) | Copy of the official `yolo11s.pt` |
+| `models/fire-smoke.pt` | Fire and smoke detection | `rabahdev/fire-smoke-yolov8n` (Hugging Face) |
+| `models/elephant.pt` | Elephant detection | `iamhelitha/EleFind-yolo11-elephant` (Hugging Face) |
+| `models/animal.pt` | Animal detection | `bsgcasa/yolov8-animal-detector` (Hugging Face) |
+
+Download them with:
+
+```bash
+python examples/download_models.py   # uncomment the models you need in the script
+python examples/verify_models.py     # print the task and classes of each model
+```
+
+### Sample images and videos
+
+The examples read from `images/` and `videos/`. Provide your own files with the names used in the scripts, for example:
+
+- `images/sample.png`: general detection, classification, segmentation, and pose
+- `images/human-fire-smoke.png`, `images/elephant-left.png`: multi-model examples
+- `videos/sample.mp4`: video detection, tracking, and video analytics
+
+Results are written to `images/output/`, `images/*-result.*`, and `videos/`.
+
+### Helmet detection dataset
+
+Used in Chapter 11. Classes: `0: Helmet`, `1: No-Helmet`.
+
+1. Extract the dataset so it matches the path in `data.yaml`:
+   ```text
+   helmet-detection-dataset/datasetmodelloscelto/dataset10kadjusted/{train,val,test}/{images,labels}
+   ```
+2. Create a smaller dataset (200 train / 50 val / 50 test) for quick CPU training:
+   ```bash
+   python examples/prepare_mini_dataset.py   # → datasets/helmet-mini (data-mini.yaml)
+   ```
+
+## Running the Examples
+
+> **Run every script from the repository root.** The scripts use relative paths such as `images/`, `videos/`, and `models/`.
+
+```bash
+python examples/detection.py
+python examples/multi_model_app.py images/elephant-left.png
+```
+
+The table in each chapter below lists its scripts.
+
 ## Learning Roadmap
 
-This project is organized into 12 chapters, following a progressive learning path.
+The project is organized into 12 chapters that follow a progressive learning path. Chapters 1 and 2 are conceptual. Chapters 3 to 12 come with code.
 
 ### Chapter 1: Introduction to Computer Vision
 
-An introduction to Computer Vision and how machines interpret visual information.
-
-Topics:
 - What is Computer Vision?
 - Image processing and computer vision.
 - Common computer vision tasks.
@@ -22,9 +135,6 @@ Topics:
 
 ### Chapter 2: Understanding YOLO Architecture
 
-Explore the fundamental concepts behind YOLO (You Only Look Once).
-
-Topics:
 - Understanding object detection.
 - YOLO architecture overview.
 - How YOLO processes images.
@@ -32,83 +142,88 @@ Topics:
 
 ### Chapter 3: Installing Ultralytics and Running First Detection
 
-Set up the development environment and run the first YOLO inference.
-
-Topics:
-- Python environment setup.
-- Installing Ultralytics.
+- Python environment setup and installing Ultralytics.
 - Understanding pretrained models.
-- Running the first object detection.
-- Interpreting inference results.
+- Running the first object detection and interpreting results.
+
+| Script | Description |
+|---|---|
+| `examples/detection.py` | First inference with `yolo11s.pt` |
 
 ### Chapter 4: Object Detection
 
-Explore object detection in images and videos using pretrained YOLO models.
-
-Topics:
 - Detecting multiple objects.
-- Bounding box coordinates.
-- Class labels and confidence scores.
-- Confidence threshold.
-- IoU and detection filtering.
+- Bounding box coordinates, class labels, and confidence scores.
+- Confidence threshold, IoU, and detection filtering (`conf`, `iou`, `classes`, `max_det`).
 - Processing images and videos.
+
+| Script | Description |
+|---|---|
+| `examples/detection.py` | Image and video detection. Parameter variations are kept as comments. |
 
 ### Chapter 5: Image Classification
 
-Understand how YOLO classifies images into predefined categories.
-
-Topics:
 - Understanding image classification.
-- Classification probabilities.
-- Top-1 and Top-5 predictions.
-- Running classification with pretrained models.
+- Classification probabilities, Top-1 and Top-5 predictions.
+
+| Script | Description |
+|---|---|
+| `examples/classification.py` | Classification with `yolo11s-cls.pt` |
 
 ### Chapter 6: Instance Segmentation
 
-Explore pixel-level object segmentation using YOLO.
-
-Topics:
-- Understanding instance segmentation.
 - Object masks and segmentation results.
 - Bounding boxes versus segmentation masks.
-- Running segmentation inference.
+
+| Script | Description |
+|---|---|
+| `examples/segmentation.py` | Segmentation with `yolo11s-seg.pt` |
 
 ### Chapter 7: Pose Estimation
 
-Explore how YOLO identifies human body keypoints and estimates poses.
-
-Topics:
-- Understanding pose estimation.
 - Keypoints and coordinates.
 - Skeleton visualization.
-- Running pose estimation.
+
+| Script | Description |
+|---|---|
+| `examples/pose.py` | Pose estimation with `yolo11s-pose.pt` |
 
 ### Chapter 8: Object Tracking
 
-Learn how to track detected objects across video frames.
-
-Topics:
 - Object detection versus object tracking.
 - Tracking IDs.
 - ByteTrack and BoT-SORT.
-- Tracking objects across video frames.
+
+| Script | Description |
+|---|---|
+| `examples/tracking.py` | Track objects in `videos/sample.mp4` with ByteTrack |
 
 ### Chapter 9: Real-Time Object Detection with Webcam
 
-Build a real-time object detection application using a webcam.
-
-Topics:
 - Capturing webcam frames with OpenCV.
 - Running YOLO inference on live frames.
-- Camera configuration.
-- Frame resolution and FPS.
-- Real-time visualization.
+- Frame resolution, FPS, and real-time visualization.
+- Streaming detection results to the browser with WebRTC.
+
+| Script | Description |
+|---|---|
+| `examples/webcam.py` | Local webcam (`source=0`) shown in an OpenCV window |
+| `examples/webcam/server.py` | Web server: the browser sends its webcam over WebRTC and receives annotated frames |
+| `examples/go2rtc/server.py` | Pulls a camera stream from [go2rtc](https://github.com/AlexxIT/go2rtc) (RTSP or WebRTC), runs YOLO, and streams the result to the browser |
+
+```bash
+# Browser webcam → http://localhost:8085
+python examples/webcam/server.py [--model models/yolo11s.pt] [--port 8085]
+
+# go2rtc stream → http://localhost:8086
+python examples/go2rtc/server.py rtsp rtsp://<go2rtc-host>:8554/<stream>
+python examples/go2rtc/server.py webrtc 'http://<go2rtc-host>:1984/stream.html?src=<stream>&mode=webrtc'
+```
+
+Both servers accept `--host`, `--port`, `--model`, `--cert-file`, and `--key-file`. Browsers only allow camera access on `localhost` or over HTTPS, so pass a certificate when you open the page from another device.
 
 ### Chapter 10: Video Analytics with OpenCV
 
-Explore how object detection and tracking can be used to build video analytics applications.
-
-Topics:
 - Reading and processing video files.
 - Object detection in video.
 - Object counting.
@@ -116,128 +231,103 @@ Topics:
 - Region monitoring.
 - Saving processed video results.
 
-This chapter also introduces a modular video analytics application that separates detection, tracking, visualization, statistics, and analytics logic.
+| Script | Description |
+|---|---|
+| `examples/video_analytics/read_video.py` | Read frames and apply basic OpenCV operations |
+| `examples/video_analytics/detect_objects.py` | Frame-by-frame detection |
+| `examples/video_analytics/object_counting.py` | Count unique objects per class using tracking IDs |
+| `examples/video_analytics/direction_counting.py` | Count objects crossing a line (IN / OUT) |
+| `examples/video_analytics/region_monitoring.py` | Count objects inside a polygon region |
+| `examples/video_analytics/save_result.py` | Save the annotated video to `videos/analytics-result.mp4` |
+
+The **modular video analytics app** (`examples/video_analytics_app/`) combines all of the above and splits the logic into separate components:
+
+| Module | Responsibility |
+|---|---|
+| `config.py` | Settings in one place: model, source, tracker, line, region, and output |
+| `detector.py`, `tracker.py` | YOLO detection and ByteTrack tracking |
+| `analytics/counting.py` | Object counting |
+| `analytics/line_counter.py` | Direction counting across a line |
+| `analytics/region_monitor.py` | Region monitoring |
+| `visualizer.py` | Drawing boxes, counts, line, and region |
+| `statistics.py` | Statistics summary |
+| `video_writer.py` | Saving the output video |
+| `main.py` | Entry point that wires everything together |
+
+```bash
+python examples/video_analytics_app/main.py      # output: videos/app-result.mp4
+```
+
+Each module also has a `test_*.py` script that runs it on its own against `videos/sample.mp4`. These are manual visual checks, not pytest tests:
+
+```bash
+python examples/video_analytics_app/test_line_counter.py
+```
 
 ### Chapter 11: Custom Dataset and Model Training
 
-Learn how to prepare a custom dataset and train a YOLO model for a specific detection task.
-
-Topics:
-- Understanding custom datasets.
-- YOLO dataset structure.
+- Understanding custom datasets and the YOLO dataset structure.
 - Preparing a mini dataset.
-- Configuring the training environment.
-- Training a custom YOLO model.
+- Configuring and training a custom YOLO model.
 - Evaluating model performance.
 - Running inference with a custom model.
 
+| Script | Description |
+|---|---|
+| `examples/prepare_mini_dataset.py` | Sample a mini dataset from the full helmet dataset |
+| `examples/custom_training.py` | Train `yolo11n.pt` on `data-mini.yaml` (2 epochs, CPU). A config for the full dataset is kept as comments. |
+| `examples/custom_inference.py` | Run inference with the trained `best.pt` |
+
+```bash
+python examples/prepare_mini_dataset.py
+python examples/custom_training.py
+python examples/custom_inference.py
+```
+
+Training output (weights, metrics, and plots) is saved under `runs/detect/runs/custom/<name>/`.
+
 ### Chapter 12: Multi-Model Deployment with Ultralytics YOLO
 
-Explore how multiple YOLO models with different detection capabilities can work together in one Python application.
-
-Topics:
 - Understanding multi-model inference.
-- Preparing pretrained models.
-- Sequential inference.
-- Combining detection results.
-- Building a multi-model detection application.
-- Parallel inference with ThreadPoolExecutor.
+- Sequential inference and combining detection results.
+- Parallel inference with `ThreadPoolExecutor`.
 - Benchmarking sequential versus parallel inference.
 
 The implementation uses two models:
-- **Fire & Smoke Detection:** Specialized in detecting fire and smoke.
-- **YOLO11s:** General-purpose object detection, including person and elephant classes.
+- **Fire & Smoke Detection** (`models/fire-smoke.pt`): specialized in detecting fire and smoke.
+- **YOLO11s** (`models/yolo11s.pt`): general-purpose detection, including the person and elephant classes.
 
-## Requirements
-
-- Python 3.11+
-- Ultralytics
-- PyTorch
-- OpenCV
-- Hugging Face Hub
-
-## Installation
-
-Clone the repository:
+| Script | Description |
+|---|---|
+| `examples/download_models.py` | Download models from Hugging Face into `models/` |
+| `examples/verify_models.py` | Print the task and classes of each model |
+| `examples/multi_model_inference.py` | Run the models sequentially on one image |
+| `examples/multi_model_app.py` | Combine detections and save an annotated image |
+| `examples/multi_model_parallel.py` | Same as above, with models running in parallel |
+| `examples/benchmark_multi_model.py` | Benchmark sequential inference |
+| `examples/benchmark_parallel.py` | Benchmark sequential versus parallel inference |
 
 ```bash
-git clone <repository-url>
-cd yolo-exploration
+python examples/multi_model_app.py images/human-fire-smoke.png
+python examples/multi_model_parallel.py images/human-fire-smoke.png
+python examples/benchmark_parallel.py images/human-fire-smoke.png
 ```
 
-Create a virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-Activate the environment:
-
-```bash
-source .venv/bin/activate
-```
-
-Install the required packages:
-
-```bash
-pip install ultralytics opencv-python huggingface_hub
-```
-
-## Running an Example
-
-Each chapter contains practical Python examples inside the `examples/` directory.
-
-For example, run object detection:
-
-```bash
-python examples/detection.py
-```
-
-Refer to the corresponding examples and configuration files for other chapters.
-
-## Models and Datasets
-
-This project uses pretrained YOLO models and custom datasets for experimentation.
-
-Model weights and datasets may need to be downloaded separately depending on the example being executed.
-
-Large model files and datasets are excluded from Git through `.gitignore`.
-
-For custom training examples, prepare the dataset and configure the corresponding YAML file before running the training script.
+Annotated results are saved to `images/output/`.
 
 ## Technologies
 
-- **Python:** Main programming language.
-- **Ultralytics YOLO:** Object detection and other computer vision tasks.
-- **PyTorch:** Deep learning framework.
-- **OpenCV:** Image and video processing.
-- **Hugging Face Hub:** Downloading pretrained models.
-- **ThreadPoolExecutor:** Parallel model inference.
-
-## Project Goals
-
-This repository is intended as a practical learning resource for understanding YOLO and exploring computer vision applications.
-
-By following the chapters, readers can progressively learn how to:
-
-- Understand fundamental computer vision concepts.
-- Run different YOLO tasks using pretrained models.
-- Process images, videos, and webcam streams.
-- Build video analytics applications.
-- Prepare datasets and train custom models.
-- Combine multiple models in a single inference pipeline.
+- **Python:** main programming language.
+- **Ultralytics YOLO:** object detection and other computer vision tasks.
+- **PyTorch:** deep learning framework.
+- **OpenCV:** image and video processing.
+- **Hugging Face Hub:** downloading pretrained models.
+- **aiohttp + aiortc:** WebRTC streaming servers.
+- **ThreadPoolExecutor:** parallel model inference.
 
 ## Future Improvements
 
-Possible directions for further exploration include:
-
 - Real-time video analytics with multiple models.
 - Backend service integration.
-- Model optimization and alternative inference runtimes.
+- Model optimization and alternative inference runtimes (ONNX, TensorRT, OpenVINO).
 - Deployment on edge devices and cloud infrastructure.
-
-## License
-
-This repository is intended for learning and experimentation.
-
-Please check the licenses and usage terms of the pretrained models and datasets before using them in commercial applications.
