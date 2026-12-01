@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+build/
+dist/
+
+# Virtual environment & secrets
+.venv/
+venv/
+env/
+.env
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# Ultralytics / YOLO
+# ---------------------------------------------------------------
+# Training & prediction output
+runs/
+
+# Model weights and exported formats
+*.pt
+*.pth
+*.onnx
+*.engine
+*.torchscript
+*.tflite
+*.pb
+*.mlmodel
+*.mlpackage/
+*_ncnn_model/
+*_openvino_model/
+*_saved_model/
+*_paddle_model/
+
+# Experiment trackers
+wandb/
+mlruns/
+
+# ---------------------------------------------------------------
+# Datasets
+# ---------------------------------------------------------------
+datasets/
+*-dataset/
+data/
+*.zip
+# Ultralytics label cache, written next to the labels folder
+*.cache
+
+# ---------------------------------------------------------------
+# Media (sample inputs + inference results)
+# ---------------------------------------------------------------
+images/
+videos/
+
+# ---------------------------------------------------------------
+# Logs
+# ---------------------------------------------------------------
+*.log
+
+# ---------------------------------------------------------------
+# Editor / IDE
+# ---------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---------------------------------------------------------------
+# OS
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+__MACOSX/
